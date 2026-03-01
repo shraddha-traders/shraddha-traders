@@ -12,10 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Trash2, TrendingUp, CalendarCheck, IndianRupee, CheckCircle2 } from "lucide-react";
+import { LogOut, Trash2, TrendingUp, CalendarCheck, IndianRupee, CheckCircle2, FileDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function AdminDashboard() {
   const [bookings, setBookings] = useState<any[]>([]);
@@ -107,6 +109,51 @@ export default function AdminDashboard() {
     }
   };
 
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    const date = new Date().toLocaleDateString();
+
+    // Title
+    doc.setFontSize(22);
+    doc.setTextColor(180, 0, 45); // Primary color
+    doc.text("Shraddha Traders", 14, 20);
+    
+    doc.setFontSize(14);
+    doc.setTextColor(100);
+    doc.text("Service Bookings Report", 14, 30);
+    doc.text(`Generated on: ${date}`, 14, 38);
+
+    // Summary Stats
+    doc.setFontSize(12);
+    doc.setTextColor(0);
+    doc.text(`Total Bookings: ${stats.totalBookings}`, 14, 50);
+    doc.text(`Total Revenue (Completed): Rs. ${stats.totalRevenue.toLocaleString()}`, 14, 58);
+    doc.text(`Most Popular Service: ${mostPopular}`, 14, 66);
+
+    // Table
+    const tableData = bookings.map(b => [
+      b.fullName,
+      b.mobileNumber,
+      b.service,
+      b.vehicleNumber,
+      b.preferredDate,
+      b.status,
+      b.paymentMethod || "N/A",
+      b.amount ? `Rs. ${b.amount}` : "0"
+    ]);
+
+    autoTable(doc, {
+      startY: 75,
+      head: [["Customer", "Mobile", "Service", "Vehicle", "Date", "Status", "Payment", "Amount"]],
+      body: tableData,
+      headStyles: { fillColor: [180, 0, 45] },
+      styles: { fontSize: 9 },
+      margin: { top: 75 }
+    });
+
+    doc.save(`Shraddha-Traders-Report-${date}.pdf`);
+  };
+
   const stats = {
     totalRevenue: bookings.filter(b => b.status === "Completed").reduce((sum, b) => sum + (b.amount || 0), 0),
     totalBookings: bookings.length,
@@ -125,7 +172,12 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card py-4">
         <div className="container mx-auto px-4 flex justify-between items-center">
-          <h1 className="text-2xl font-headline font-bold text-accent">Admin Dashboard</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-headline font-bold text-accent">Admin Dashboard</h1>
+            <Button variant="outline" size="sm" onClick={exportToPDF} className="gap-2 border-accent/20 text-accent hover:bg-accent/10">
+              <FileDown className="h-4 w-4" /> Export PDF
+            </Button>
+          </div>
           <Button variant="ghost" className="text-muted-foreground hover:text-white" onClick={() => auth && signOut(auth)}>
             <LogOut className="mr-2 h-4 w-4" /> Sign Out
           </Button>
