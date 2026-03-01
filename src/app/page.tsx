@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -44,7 +43,7 @@ export default function Home() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-8">
               <a 
-                href="#" 
+                href="https://maps.app.goo.gl/YourLocationLink" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="flex items-center gap-2 text-muted-foreground hover:text-accent transition-colors group"
@@ -55,7 +54,7 @@ export default function Home() {
                 <span className="text-sm font-medium">Our Location</span>
               </a>
               <a 
-                href="#" 
+                href="https://wa.me/917040333288" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="flex items-center gap-2 text-muted-foreground hover:text-green-500 transition-colors group"
