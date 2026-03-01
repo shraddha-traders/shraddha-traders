@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useFirestore } from "@/firebase";
-import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
+import { collection, query, where, getDocs } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Search, Calendar, Car as CarIcon, Bike as BikeIcon, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -28,18 +28,28 @@ export default function MyBookings() {
     setHasSearched(true);
     setIndexError(false);
     
+    // We remove the orderBy here to avoid requiring a composite index in Firestore.
+    // Simple queries like equality on a single field do not require manual indexing.
     const q = query(
       collection(firestore, "bookings"),
-      where("mobileNumber", "==", mobile),
-      orderBy("createdAt", "desc")
+      where("mobileNumber", "==", mobile)
     );
 
     try {
       const querySnapshot = await getDocs(q);
       const results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      
+      // Sort results manually by creation date (newest first)
+      results.sort((a: any, b: any) => {
+        const timeA = a.createdAt?.seconds || 0;
+        const timeB = b.createdAt?.seconds || 0;
+        return timeB - timeA;
+      });
+
       setBookings(results);
     } catch (error: any) {
-      // Check for index required error
+      console.error("Search error:", error);
+      // Even with the fix, we check for index errors just in case
       if (error.code === 'failed-precondition' || error.message?.includes('index')) {
         setIndexError(true);
       }
@@ -89,7 +99,7 @@ export default function MyBookings() {
                 <h3 className="font-bold text-white">Database Index Required</h3>
                 <p className="text-sm text-muted-foreground">
                   The search feature requires a specific index to be created in the Firebase Console. 
-                  Please visit the Firebase Console and follow the link provided in the error message to enable this query.
+                  Please check the browser console and follow the link to enable this query.
                 </p>
               </div>
             </Card>
