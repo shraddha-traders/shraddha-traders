@@ -52,6 +52,60 @@ export default function AdminDashboard() {
     return () => unsubscribe();
   }, [firestore]);
 
+  const stats = {
+    totalRevenue: bookings.filter(b => b.status === "Completed").reduce((sum, b) => sum + (b.amount || 0), 0),
+    totalBookings: bookings.length,
+    popularService: bookings.reduce((acc, b) => {
+      acc[b.service] = (acc[b.service] || 0) + 1;
+      return acc;
+    }, {} as any)
+  };
+
+  const sortedServices = Object.entries(stats.popularService).sort((a, b) => (b[1] as number) - (a[1] as number));
+  const mostPopular = sortedServices.length > 0 ? sortedServices[0][0] : "None";
+
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    const date = new Date().toLocaleDateString();
+
+    doc.setFontSize(22);
+    doc.setTextColor(180, 0, 45);
+    doc.text("Shraddha Traders", 14, 20);
+    
+    doc.setFontSize(14);
+    doc.setTextColor(100);
+    doc.text("Service Bookings Report", 14, 30);
+    doc.text(`Generated on: ${date}`, 14, 38);
+
+    doc.setFontSize(12);
+    doc.setTextColor(0);
+    doc.text(`Total Bookings: ${stats.totalBookings}`, 14, 50);
+    doc.text(`Total Revenue (Completed): Rs. ${stats.totalRevenue.toLocaleString()}`, 14, 58);
+    doc.text(`Most Popular Service: ${mostPopular}`, 14, 66);
+
+    const tableData = bookings.map(b => [
+      b.fullName,
+      b.mobileNumber,
+      b.service,
+      b.vehicleNumber,
+      b.preferredDate,
+      b.status,
+      b.paymentMethod || "N/A",
+      b.amount ? `Rs. ${b.amount}` : "0"
+    ]);
+
+    autoTable(doc, {
+      startY: 75,
+      head: [["Customer", "Mobile", "Service", "Vehicle", "Date", "Status", "Payment", "Amount"]],
+      body: tableData,
+      headStyles: { fillColor: [180, 0, 45] },
+      styles: { fontSize: 9 },
+      margin: { top: 75 }
+    });
+
+    doc.save(`Shraddha-Traders-Report-${date}.pdf`);
+  };
+
   const updateStatus = async (id: string, status: string) => {
     if (!firestore) return;
     updateDoc(doc(firestore, "bookings", id), { status })
@@ -108,63 +162,6 @@ export default function AdminDashboard() {
         });
     }
   };
-
-  const exportToPDF = () => {
-    const doc = new jsPDF();
-    const date = new Date().toLocaleDateString();
-
-    // Title
-    doc.setFontSize(22);
-    doc.setTextColor(180, 0, 45); // Primary color
-    doc.text("Shraddha Traders", 14, 20);
-    
-    doc.setFontSize(14);
-    doc.setTextColor(100);
-    doc.text("Service Bookings Report", 14, 30);
-    doc.text(`Generated on: ${date}`, 14, 38);
-
-    // Summary Stats
-    doc.setFontSize(12);
-    doc.setTextColor(0);
-    doc.text(`Total Bookings: ${stats.totalBookings}`, 14, 50);
-    doc.text(`Total Revenue (Completed): Rs. ${stats.totalRevenue.toLocaleString()}`, 14, 58);
-    doc.text(`Most Popular Service: ${mostPopular}`, 14, 66);
-
-    // Table
-    const tableData = bookings.map(b => [
-      b.fullName,
-      b.mobileNumber,
-      b.service,
-      b.vehicleNumber,
-      b.preferredDate,
-      b.status,
-      b.paymentMethod || "N/A",
-      b.amount ? `Rs. ${b.amount}` : "0"
-    ]);
-
-    autoTable(doc, {
-      startY: 75,
-      head: [["Customer", "Mobile", "Service", "Vehicle", "Date", "Status", "Payment", "Amount"]],
-      body: tableData,
-      headStyles: { fillColor: [180, 0, 45] },
-      styles: { fontSize: 9 },
-      margin: { top: 75 }
-    });
-
-    doc.save(`Shraddha-Traders-Report-${date}.pdf`);
-  };
-
-  const stats = {
-    totalRevenue: bookings.filter(b => b.status === "Completed").reduce((sum, b) => sum + (b.amount || 0), 0),
-    totalBookings: bookings.length,
-    popularService: bookings.reduce((acc, b) => {
-      acc[b.service] = (acc[b.service] || 0) + 1;
-      return acc;
-    }, {} as any)
-  };
-
-  const sortedServices = Object.entries(stats.popularService).sort((a, b) => (b[1] as number) - (a[1] as number));
-  const mostPopular = sortedServices.length > 0 ? sortedServices[0][0] : "None";
 
   if (loading || userLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-white">Loading...</div>;
 
