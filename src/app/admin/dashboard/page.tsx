@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Trash2, TrendingUp, CalendarCheck, IndianRupee, CheckCircle2, FileDown } from "lucide-react";
+import { LogOut, Trash2, TrendingUp, CalendarCheck, IndianRupee, CheckCircle2, FileDown, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
   const sortedServices = Object.entries(stats.popularService).sort((a, b) => (b[1] as number) - (a[1] as number));
   const mostPopular = sortedServices.length > 0 ? sortedServices[0][0] : "None";
 
-  const exportToPDF = () => {
+  const exportAllToPDF = () => {
     const doc = new jsPDF();
     const date = new Date().toLocaleDateString();
 
@@ -74,14 +74,8 @@ export default function AdminDashboard() {
     
     doc.setFontSize(14);
     doc.setTextColor(100);
-    doc.text("Service Bookings Report", 14, 30);
+    doc.text("All Bookings Report", 14, 30);
     doc.text(`Generated on: ${date}`, 14, 38);
-
-    doc.setFontSize(12);
-    doc.setTextColor(0);
-    doc.text(`Total Bookings: ${stats.totalBookings}`, 14, 50);
-    doc.text(`Total Revenue (Completed): Rs. ${stats.totalRevenue.toLocaleString()}`, 14, 58);
-    doc.text(`Most Popular Service: ${mostPopular}`, 14, 66);
 
     const tableData = bookings.map(b => [
       b.fullName,
@@ -90,20 +84,70 @@ export default function AdminDashboard() {
       b.vehicleNumber,
       b.preferredDate,
       b.status,
-      b.paymentMethod || "N/A",
       b.amount ? `Rs. ${b.amount}` : "0"
     ]);
 
     autoTable(doc, {
-      startY: 75,
-      head: [["Customer", "Mobile", "Service", "Vehicle", "Date", "Status", "Payment", "Amount"]],
+      startY: 50,
+      head: [["Customer", "Mobile", "Service", "Vehicle", "Date", "Status", "Amount"]],
       body: tableData,
       headStyles: { fillColor: [180, 0, 45] },
-      styles: { fontSize: 9 },
-      margin: { top: 75 }
+      styles: { fontSize: 9 }
     });
 
     doc.save(`Shraddha-Traders-Report-${date}.pdf`);
+  };
+
+  const exportSingleBooking = (booking: any) => {
+    const doc = new jsPDF();
+    const date = new Date().toLocaleDateString();
+
+    // Brand Header
+    doc.setFontSize(24);
+    doc.setTextColor(180, 0, 45);
+    doc.text("SHRADDHA TRADERS", 14, 20);
+    
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text("Premium Automotive Services", 14, 28);
+    
+    doc.setDrawColor(180, 0, 45);
+    doc.setLineWidth(1);
+    doc.line(14, 35, 196, 35);
+
+    // Title
+    doc.setFontSize(16);
+    doc.setTextColor(0);
+    doc.text("SERVICE RECEIPT", 14, 50);
+
+    // Details Table
+    const details = [
+      ["Customer Name", booking.fullName],
+      ["Mobile Number", booking.mobileNumber],
+      ["Vehicle Details", `${booking.vehicleType} - ${booking.vehicleNumber}`],
+      ["Service Selected", booking.service],
+      ["Booking Date", booking.preferredDate],
+      ["Current Status", booking.status],
+      ["Payment Method", booking.paymentMethod || "N/A"],
+      ["Total Amount", booking.amount ? `Rs. ${booking.amount.toLocaleString()}` : "Pending"]
+    ];
+
+    autoTable(doc, {
+      startY: 60,
+      body: details,
+      theme: 'plain',
+      styles: { fontSize: 12, cellPadding: 5 },
+      columnStyles: { 0: { fontStyle: 'bold', width: 60 } }
+    });
+
+    // Footer
+    const finalY = (doc as any).lastAutoTable.finalY + 20;
+    doc.setFontSize(10);
+    doc.setTextColor(150);
+    doc.text("Thank you for choosing Shraddha Traders!", 14, finalY);
+    doc.text("For any queries, contact us with your mobile number.", 14, finalY + 6);
+    
+    doc.save(`Receipt-${booking.vehicleNumber}.pdf`);
   };
 
   const updateStatus = async (id: string, status: string) => {
@@ -171,8 +215,8 @@ export default function AdminDashboard() {
         <div className="container mx-auto px-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-headline font-bold text-accent">Admin Dashboard</h1>
-            <Button variant="outline" size="sm" onClick={exportToPDF} className="gap-2 border-accent/20 text-accent hover:bg-accent/10">
-              <FileDown className="h-4 w-4" /> Export PDF
+            <Button variant="outline" size="sm" onClick={exportAllToPDF} className="gap-2 border-accent/20 text-accent hover:bg-accent/10">
+              <FileDown className="h-4 w-4" /> Export All
             </Button>
           </div>
           <Button variant="ghost" className="text-muted-foreground hover:text-white" onClick={() => auth && signOut(auth)}>
@@ -279,9 +323,14 @@ export default function AdminDashboard() {
                       />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => deleteBooking(booking.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="icon" className="text-accent hover:bg-accent/10" title="Download Receipt" onClick={() => exportSingleBooking(booking)}>
+                          <FileText className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => deleteBooking(booking.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
