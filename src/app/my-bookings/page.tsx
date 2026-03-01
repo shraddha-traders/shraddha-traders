@@ -1,29 +1,31 @@
+
 "use client";
 
 import { useState } from "react";
 import { Navbar } from "@/components/navbar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { db } from "@/lib/firebase";
+import { Card } from "@/components/ui/card";
+import { useFirestore } from "@/firebase";
 import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Search, Calendar, Clock, Car as CarIcon, Bike as BikeIcon } from "lucide-react";
+import { Loader2, Search, Calendar, Car as CarIcon, Bike as BikeIcon } from "lucide-react";
 
 export default function MyBookings() {
   const [mobile, setMobile] = useState("");
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const firestore = useFirestore();
 
   async function handleSearch() {
-    if (mobile.length !== 10) return;
+    if (mobile.length !== 10 || !firestore) return;
     
     setLoading(true);
     setHasSearched(true);
     try {
       const q = query(
-        collection(db, "bookings"),
+        collection(firestore, "bookings"),
         where("mobileNumber", "==", mobile),
         orderBy("createdAt", "desc")
       );
@@ -104,10 +106,6 @@ export default function MyBookings() {
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
                         {booking.preferredDate}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4" />
-                        {booking.preferredTime}
                       </div>
                       {booking.paymentMethod && (
                         <div className="ml-auto flex items-center gap-2 font-medium">

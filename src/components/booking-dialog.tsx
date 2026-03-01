@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,10 +10,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarIcon, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Name is required"),
@@ -21,7 +24,6 @@ const formSchema = z.object({
   vehicleNumber: z.string().min(4, "Vehicle number is required"),
   service: z.string().min(1, "Please select a service"),
   preferredDate: z.string().min(1, "Preferred date is required"),
-  preferredTime: z.string().min(1, "Preferred time is required"),
 });
 
 const SERVICES = [
@@ -45,6 +47,8 @@ interface BookingDialogProps {
 export function BookingDialog({ open, onOpenChange, initialService }: BookingDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -54,37 +58,42 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
       vehicleNumber: "",
       service: initialService,
       preferredDate: "",
-      preferredTime: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!firestore) return;
     setIsSubmitting(true);
-    try {
-      await addDoc(collection(db, "bookings"), {
-        ...values,
-        status: "Pending",
-        amount: null,
-        paymentMethod: null,
-        createdAt: serverTimestamp(),
+    
+    const bookingsRef = collection(firestore, "bookings");
+    const data = {
+      ...values,
+      status: "Pending",
+      amount: null,
+      paymentMethod: null,
+      createdAt: serverTimestamp(),
+    };
+
+    addDoc(bookingsRef, data)
+      .then(() => {
+        form.reset();
+        onOpenChange(false);
+        toast({
+          title: "Booking Confirmed!",
+          description: "Your service request has been submitted successfully.",
+        });
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: "bookings",
+          operation: "create",
+          requestResourceData: data,
+        });
+        errorEmitter.emit("permission-error", permissionError);
+      })
+      .finally(() => {
+        setIsSubmitting(false);
       });
-      
-      form.reset();
-      onOpenChange(false);
-      
-      toast({
-        title: "Booking Confirmed!",
-        description: "Your service request has been submitted successfully.",
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Submission failed",
-        description: "There was an error storing your booking. Please try again.",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
   }
 
   return (
@@ -187,34 +196,19 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="preferredDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Preferred Date</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="preferredTime"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Preferred Time</FormLabel>
-                    <FormControl>
-                      <Input type="time" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="preferredDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Preferred Date</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <Button type="submit" className="w-full bg-accent hover:bg-accent/80" disabled={isSubmitting}>
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Confirm Booking"}

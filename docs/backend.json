@@ -1,0 +1,67 @@
+
+{
+  "entities": {
+    "Booking": {
+      "title": "Booking",
+      "description": "A service booking request from a customer.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "The full name of the customer."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "10-digit mobile number."
+        },
+        "vehicleType": {
+          "type": "string",
+          "enum": ["Car", "Bike"],
+          "description": "The type of vehicle."
+        },
+        "vehicleNumber": {
+          "type": "string",
+          "description": "Registration number of the vehicle."
+        },
+        "service": {
+          "type": "string",
+          "description": "The selected service name."
+        },
+        "preferredDate": {
+          "type": "string",
+          "format": "date",
+          "description": "The date the customer prefers for the service."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Progress", "Completed"],
+          "description": "Current status of the booking."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total amount charged for the service."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Cash", "Online"],
+          "description": "How the customer paid."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the booking was created."
+        }
+      },
+      "required": ["fullName", "mobileNumber", "vehicleType", "vehicleNumber", "service", "preferredDate"]
+    }
+  },
+  "auth": {
+    "providers": ["password"]
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Collection of all service bookings."
+    }
+  }
+}

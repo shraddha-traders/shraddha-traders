@@ -1,8 +1,9 @@
+
 "use client";
 
 import { Navbar } from "@/components/navbar";
 import { ServiceCard } from "@/components/service-card";
-import { Wrench, Car, Bike, ShieldCheck, Droplets, Gauge, Disc, Zap, Pipette } from "lucide-react";
+import { ShieldCheck, Droplets, Gauge, Disc, Zap, Car, Bike } from "lucide-react";
 
 const SERVICES = [
   { id: "ppf", name: "PPF (Paint Protection Film)", icon: ShieldCheck, description: "Ultimate protection for your vehicle's paint." },
@@ -13,7 +14,7 @@ const SERVICES = [
   { id: "car-maint", name: "Car Maintenance", icon: Car, description: "Comprehensive periodic service packages." },
   { id: "engine-work", name: "Engine Work", icon: Gauge, description: "Expert diagnostics and engine repairs." },
   { id: "puncture-repair", name: "Puncture Repair", icon: Disc, description: "Quick and reliable tire repair services." },
-  { id: "wheel-alignment", name: "Wheel Alignment", icon: Pipette, description: "Precision alignment for a smoother ride." },
+  { id: "wheel-alignment", name: "Wheel Alignment", icon: Zap, description: "Precision alignment for a smoother ride." },
 ];
 
 export default function Home() {

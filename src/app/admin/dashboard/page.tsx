@@ -1,75 +1,109 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { signOut } from "firebase/auth";
 import { collection, query, onSnapshot, doc, updateDoc, deleteDoc, orderBy } from "firebase/firestore";
-import { db, auth } from "@/lib/firebase";
+import { useFirestore, useAuth, useUser } from "@/firebase";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Trash2, TrendingUp, CalendarCheck, IndianRupee, PieChart, CheckCircle2 } from "lucide-react";
+import { LogOut, Trash2, TrendingUp, CalendarCheck, IndianRupee, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 export default function AdminDashboard() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
+  const { user, loading: userLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const auth = useAuth();
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-      if (!currentUser) {
-        router.push("/admin/login");
-      } else {
-        setUser(currentUser);
-      }
-    });
+    if (!userLoading && !user) {
+      router.push("/admin/login");
+    }
+  }, [user, userLoading, router]);
 
-    const q = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
-    const unsubscribeData = onSnapshot(q, (snapshot) => {
+  useEffect(() => {
+    if (!firestore) return;
+
+    const q = query(collection(firestore, "bookings"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       setBookings(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       setLoading(false);
+    }, (error) => {
+      const permissionError = new FirestorePermissionError({
+        path: "bookings",
+        operation: "list"
+      });
+      errorEmitter.emit("permission-error", permissionError);
     });
 
-    return () => {
-      unsubscribeAuth();
-      unsubscribeData();
-    };
-  }, [router]);
+    return () => unsubscribe();
+  }, [firestore]);
 
   const updateStatus = async (id: string, status: string) => {
-    try {
-      await updateDoc(doc(db, "bookings", id), { status });
-      toast({ title: "Status updated" });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Update failed" });
-    }
+    if (!firestore) return;
+    updateDoc(doc(firestore, "bookings", id), { status })
+      .then(() => toast({ title: "Status updated" }))
+      .catch((err) => {
+        const permissionError = new FirestorePermissionError({
+          path: `bookings/${id}`,
+          operation: "update",
+          requestResourceData: { status }
+        });
+        errorEmitter.emit("permission-error", permissionError);
+      });
   };
 
   const updateAmount = async (id: string, amount: string) => {
-    try {
-      await updateDoc(doc(db, "bookings", id), { amount: parseFloat(amount) || 0 });
-    } catch (error) {}
+    if (!firestore) return;
+    const val = parseFloat(amount) || 0;
+    updateDoc(doc(firestore, "bookings", id), { amount: val })
+      .catch((err) => {
+        const permissionError = new FirestorePermissionError({
+          path: `bookings/${id}`,
+          operation: "update",
+          requestResourceData: { amount: val }
+        });
+        errorEmitter.emit("permission-error", permissionError);
+      });
   };
 
   const updatePayment = async (id: string, paymentMethod: string) => {
-    try {
-      await updateDoc(doc(db, "bookings", id), { paymentMethod });
-      toast({ title: "Payment method updated" });
-    } catch (error) {}
+    if (!firestore) return;
+    updateDoc(doc(firestore, "bookings", id), { paymentMethod })
+      .then(() => toast({ title: "Payment method updated" }))
+      .catch((err) => {
+        const permissionError = new FirestorePermissionError({
+          path: `bookings/${id}`,
+          operation: "update",
+          requestResourceData: { paymentMethod }
+        });
+        errorEmitter.emit("permission-error", permissionError);
+      });
   };
 
   const deleteBooking = async (id: string) => {
+    if (!firestore) return;
     if (confirm("Are you sure you want to delete this booking?")) {
-      try {
-        await deleteDoc(doc(db, "bookings", id));
-        toast({ title: "Booking deleted" });
-      } catch (error) {}
+      deleteDoc(doc(firestore, "bookings", id))
+        .then(() => toast({ title: "Booking deleted" }))
+        .catch((err) => {
+          const permissionError = new FirestorePermissionError({
+            path: `bookings/${id}`,
+            operation: "delete"
+          });
+          errorEmitter.emit("permission-error", permissionError);
+        });
     }
   };
 
@@ -85,21 +119,20 @@ export default function AdminDashboard() {
   const sortedServices = Object.entries(stats.popularService).sort((a, b) => (b[1] as number) - (a[1] as number));
   const mostPopular = sortedServices.length > 0 ? sortedServices[0][0] : "None";
 
-  if (loading) return <div className="min-h-screen bg-background flex items-center justify-center text-white">Loading...</div>;
+  if (loading || userLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-white">Loading...</div>;
 
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card py-4">
         <div className="container mx-auto px-4 flex justify-between items-center">
           <h1 className="text-2xl font-headline font-bold text-accent">Admin Dashboard</h1>
-          <Button variant="ghost" className="text-muted-foreground hover:text-white" onClick={() => signOut(auth)}>
+          <Button variant="ghost" className="text-muted-foreground hover:text-white" onClick={() => auth && signOut(auth)}>
             <LogOut className="mr-2 h-4 w-4" /> Sign Out
           </Button>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-12 space-y-12">
-        {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <Card className="bg-card border-white/5">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -133,7 +166,6 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Manage Bookings Table */}
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <h2 className="text-3xl font-headline font-bold text-white">Manage Bookings</h2>
@@ -164,7 +196,7 @@ export default function AdminDashboard() {
                     </TableCell>
                     <TableCell className="font-mono text-sm">{booking.vehicleNumber}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {booking.preferredDate} {booking.preferredTime}
+                      {booking.preferredDate}
                     </TableCell>
                     <TableCell>
                       <Select value={booking.status} onValueChange={(val) => updateStatus(booking.id, val)}>
