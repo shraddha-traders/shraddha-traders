@@ -9,44 +9,58 @@ import { Card } from "@/components/ui/card";
 import { useFirestore } from "@/firebase";
 import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Search, Calendar, Car as CarIcon, Bike as BikeIcon } from "lucide-react";
+import { Loader2, Search, Calendar, Car as CarIcon, Bike as BikeIcon, AlertCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MyBookings() {
   const [mobile, setMobile] = useState("");
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [indexError, setIndexError] = useState(false);
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   async function handleSearch() {
     if (mobile.length !== 10 || !firestore) return;
     
     setLoading(true);
     setHasSearched(true);
+    setIndexError(false);
+    
+    const q = query(
+      collection(firestore, "bookings"),
+      where("mobileNumber", "==", mobile),
+      orderBy("createdAt", "desc")
+    );
+
     try {
-      const q = query(
-        collection(firestore, "bookings"),
-        where("mobileNumber", "==", mobile),
-        orderBy("createdAt", "desc")
-      );
       const querySnapshot = await getDocs(q);
       const results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setBookings(results);
-    } catch (error) {
-      console.error("Search failed:", error);
+    } catch (error: any) {
+      // Check for index required error
+      if (error.code === 'failed-precondition' || error.message?.includes('index')) {
+        setIndexError(true);
+      }
+      toast({
+        variant: "destructive",
+        title: "Search failed",
+        description: "Something went wrong while retrieving your bookings.",
+      });
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-white">
       <Navbar />
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         <div className="space-y-8">
           <div className="text-center space-y-4">
             <h1 className="text-4xl font-headline font-bold text-white">Track Your Bookings</h1>
-            <p className="text-muted-foreground">Enter your 10-digit mobile number to see all your service requests.</p>
+            <p className="text-muted-foreground text-lg">Enter your 10-digit mobile number to see all your service requests.</p>
           </div>
 
           <div className="flex gap-4 max-w-md mx-auto">
@@ -56,7 +70,7 @@ export default function MyBookings() {
               maxLength={10}
               value={mobile}
               onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
-              className="text-lg py-6"
+              className="text-lg py-6 bg-card border-white/10"
             />
             <Button 
               size="lg"
@@ -68,12 +82,25 @@ export default function MyBookings() {
             </Button>
           </div>
 
+          {indexError && (
+            <Card className="bg-destructive/10 border-destructive/20 p-6 flex items-start gap-4">
+              <AlertCircle className="text-destructive h-6 w-6 mt-1 flex-shrink-0" />
+              <div className="space-y-2">
+                <h3 className="font-bold text-white">Database Index Required</h3>
+                <p className="text-sm text-muted-foreground">
+                  The search feature requires a specific index to be created in the Firebase Console. 
+                  Please visit the Firebase Console and follow the link provided in the error message to enable this query.
+                </p>
+              </div>
+            </Card>
+          )}
+
           <div className="space-y-6">
             {loading ? (
               <div className="flex justify-center py-20">
                 <Loader2 className="h-10 w-10 animate-spin text-primary" />
               </div>
-            ) : hasSearched && bookings.length === 0 ? (
+            ) : hasSearched && bookings.length === 0 && !indexError ? (
               <div className="text-center py-20 bg-card rounded-xl border border-dashed border-white/10">
                 <p className="text-muted-foreground text-lg">No bookings found for this number.</p>
               </div>

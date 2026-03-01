@@ -19,7 +19,7 @@ const SERVICES = [
 
 export default function Home() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-background text-white">
       <Navbar />
       
       <main className="flex-grow container mx-auto px-4 py-12">
@@ -39,7 +39,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="bg-card border-t py-8 mt-20">
+      <footer className="bg-card border-t border-white/5 py-8 mt-20">
         <div className="container mx-auto px-4 text-center text-muted-foreground text-sm">
           © {new Date().getFullYear()} Shraddha Traders. All rights reserved.
         </div>

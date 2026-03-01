@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -97,10 +98,10 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] bg-card border-white/10">
+      <DialogContent className="sm:max-w-[500px] bg-card border-white/10 text-white">
         <DialogHeader>
           <DialogTitle className="text-2xl font-headline text-accent">Book Your Service</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-muted-foreground">
             Fill in the details below to schedule your visit to Shraddha Traders.
           </DialogDescription>
         </DialogHeader>
@@ -114,7 +115,7 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
                 <FormItem>
                   <FormLabel>Full Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" {...field} />
+                    <Input placeholder="John Doe" {...field} className="bg-muted/50 border-white/5" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -129,7 +130,7 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
                   <FormItem>
                     <FormLabel>Mobile Number</FormLabel>
                     <FormControl>
-                      <Input placeholder="10-digit number" {...field} maxLength={10} />
+                      <Input placeholder="10-digit number" {...field} maxLength={10} className="bg-muted/50 border-white/5" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -143,7 +144,7 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
                     <FormLabel>Vehicle Type</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-muted/50 border-white/5">
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                       </FormControl>
@@ -165,7 +166,7 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
                 <FormItem>
                   <FormLabel>Vehicle Number</FormLabel>
                   <FormControl>
-                    <Input placeholder="MH 12 AB 1234" {...field} />
+                    <Input placeholder="MH 12 AB 1234" {...field} className="bg-muted/50 border-white/5" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -180,7 +181,7 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
                   <FormLabel>Service Selection</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="bg-muted/50 border-white/5">
                         <SelectValue placeholder="Select service" />
                       </SelectTrigger>
                     </FormControl>
@@ -202,14 +203,14 @@ export function BookingDialog({ open, onOpenChange, initialService }: BookingDia
                 <FormItem>
                   <FormLabel>Preferred Date</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input type="date" {...field} className="bg-muted/50 border-white/5" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <Button type="submit" className="w-full bg-accent hover:bg-accent/80" disabled={isSubmitting}>
+            <Button type="submit" className="w-full bg-accent hover:bg-accent/80 text-white font-bold" disabled={isSubmitting}>
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Confirm Booking"}
             </Button>
           </form>
