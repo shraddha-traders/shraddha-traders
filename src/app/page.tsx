@@ -1,10 +1,17 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/navbar";
 import { ServiceCard } from "@/components/service-card";
 import { ShieldCheck, Droplets, Gauge, Disc, Zap, Car, Bike, MapPin } from "lucide-react";
 
 export default function Home() {
+  const [year, setYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
   const SERVICES = [
     { id: "ppf", name: "PPF (Paint Protection Film)", icon: ShieldCheck, description: "Ultimate protection for your vehicle's paint." },
     { id: "car-wash", name: "Car Wash", icon: Droplets, description: "Premium deep cleaning and wax finish." },
@@ -68,7 +75,7 @@ export default function Home() {
               </a>
             </div>
             <div className="text-muted-foreground text-sm text-center md:text-right">
-              © {new Date().getFullYear()} Shraddha Traders. All rights reserved.
+              © {year || '...'} Shraddha Traders. All rights reserved.
             </div>
           </div>
         </div>
