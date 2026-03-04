@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -50,7 +51,7 @@ export default function Home() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-8">
               <a 
-                href="https://www.google.com/maps/place/16%C2%B043'28.6%22N+74%C2%B021'32.8%22E/@16.724611,74.359111,17z" 
+                href="https://www.google.com/maps/search/?api=1&query=16.724611,74.359111" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="flex items-center gap-2 text-muted-foreground hover:text-accent transition-colors group"
